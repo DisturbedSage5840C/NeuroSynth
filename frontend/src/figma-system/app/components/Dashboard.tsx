@@ -14,6 +14,8 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { RiskScoreGauge, SHAPWaterfallPanel, CounterfactualPanel, ClinicalReportViewer, TrajectoryChart48, LIMEExplanationPanel, ModelPerformanceMonitor } from './v2';
 import { usePatients } from '../hooks/usePatients';
 import { apiFetch } from '../../../lib/api';
+import { toSoapReport } from '../../../lib/report';
+import { toCounterfactuals, toShapValues } from '../../../lib/analysis';
 
 // Lazy: keeps Three.js out of the main bundle until an analysis renders the brain.
 const BrainVisualization3D = lazy(() => import('./v2/BrainVisualization3D'));
@@ -43,6 +45,7 @@ export function Dashboard({ selectedPatientId }: DashboardProps) {
     return 'low';
   }, [analysisResult, patient.riskLevel]);
 
+  const shapValues = useMemo(() => toShapValues(analysisResult?.shap_values), [analysisResult]);
   const disease = analysisResult?.disease_classification;
   const diseaseRows = Object.entries(disease?.disease_probabilities || {})
     .map(([name, prob]) => ({ name, probability: Number(prob) }))
@@ -209,10 +212,7 @@ export function Dashboard({ selectedPatientId }: DashboardProps) {
                 </div>
                 <div className="col-span-2">
                   <SHAPWaterfallPanel
-                    shapValues={(analysisResult.shap_values || []).map((sv: any) => ({
-                      feature: sv.feature || '',
-                      value: typeof sv.value === 'number' ? sv.value : 0,
-                    }))}
+                    shapValues={shapValues}
                   />
                 </div>
               </div>
@@ -232,10 +232,7 @@ export function Dashboard({ selectedPatientId }: DashboardProps) {
                 >
                   <BrainVisualization3D
                     height={360}
-                    shapValues={(analysisResult.shap_values || []).map((sv: any) => ({
-                      feature: sv.feature || '',
-                      value: typeof sv.value === 'number' ? sv.value : 0,
-                    }))}
+                    shapValues={shapValues}
                   />
                 </Suspense>
               </div>
@@ -243,25 +240,22 @@ export function Dashboard({ selectedPatientId }: DashboardProps) {
               {/* 48-month Trajectory + LIME */}
               <div className="grid grid-cols-2 gap-4">
                 <TrajectoryChart48
-                  values={(analysisResult as any).trajectory || analysisResult.trajectory_48mo?.values || []}
+                  values={analysisResult.trajectory ?? analysisResult.trajectory_48mo?.values ?? []}
                   bandsLower={analysisResult.confidence_bands?.lower || []}
                   bandsUpper={analysisResult.confidence_bands?.upper || []}
                 />
                 <LIMEExplanationPanel
-                  limeValues={((analysisResult as any).shap_values || []).map((s: any) => ({
-                    feature: s.feature,
-                    weight: s.value,
-                  }))}
+                  limeValues={shapValues.map((s) => ({ feature: s.feature, weight: s.value }))}
                 />
               </div>
 
               {/* Counterfactual + Clinical Report */}
               <div className="grid grid-cols-2 gap-4">
                 <CounterfactualPanel
-                  counterfactuals={(analysisResult as any).counterfactuals || []}
+                  counterfactuals={toCounterfactuals(analysisResult.counterfactuals)}
                 />
                 <ClinicalReportViewer
-                  report={(analysisResult as any).report || null}
+                  report={toSoapReport(analysisResult.report, patient.id)}
                 />
               </div>
 

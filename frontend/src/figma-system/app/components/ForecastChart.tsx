@@ -24,7 +24,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 
 export function ForecastChart({ analysisResult }: ForecastChartProps) {
   const forecastData = analysisResult
-    ? analysisResult.trajectory.map((risk, index) => ({
+    ? (analysisResult.trajectory ?? []).map((risk, index) => ({
         time: `${(index + 1) * 6}m`,
         predicted: risk,
         lower: analysisResult.confidence_bands?.lower?.[index] ?? Math.max(0, risk - 0.08),

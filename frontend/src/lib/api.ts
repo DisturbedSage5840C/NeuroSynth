@@ -169,6 +169,15 @@ function makeDemoAnalysis(patientId: string, features: Record<string, number>) {
   } as const;
 }
 
+/** Sequential demo patient IDs (P-001, P-002, ...) so IDs are stable and never collide. */
+function nextDemoPatientId(existingIds: readonly string[]): string {
+  const highest = existingIds.reduce((max, id) => {
+    const match = /^P-(\d+)$/.exec(id);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+  return `P-${String(highest + 1).padStart(3, "0")}`;
+}
+
 async function demoFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || "GET").toUpperCase();
 
@@ -188,9 +197,10 @@ async function demoFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
       }
     }
     name = name || `New Patient ${String(Date.now()).slice(-4)}`;
-    const patient_id = `P-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const existing = getDemoPatients();
+    const patient_id = nextDemoPatientId(existing.map((p) => p.patient_id));
     const updated_at = new Date().toISOString();
-    const patients = [{ patient_id, name, updated_at }, ...getDemoPatients()];
+    const patients = [{ patient_id, name, updated_at }, ...existing];
     setDemoPatients(patients);
     return { patient_id } as T;
   }

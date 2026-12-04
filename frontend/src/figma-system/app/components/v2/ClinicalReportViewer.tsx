@@ -1,24 +1,17 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, Download, Share2, ClipboardList, Stethoscope, Brain, CalendarCheck } from 'lucide-react';
+import type { SoapReport } from '../../../../lib/report';
 
-interface SOAPReport {
-  format: string;
-  soap: {
-    subjective: string;
-    objective: string;
-    assessment: string;
-    plan: string;
-  };
-  icd10_codes: Array<{ code: string; description: string; confidence: number }>;
-  generated_at: string;
-  report_id: string;
-  word_count: number;
-  patient_id: string;
+const NO_TIMESTAMP_LABEL = '—';
+
+function formatGeneratedAt(value: string): string {
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? NO_TIMESTAMP_LABEL : parsed.toLocaleString();
 }
 
 interface ClinicalReportViewerProps {
-  report: SOAPReport | null;
+  report: SoapReport | null;
   onExportPDF?: () => void;
   onExportFHIR?: () => void;
 }
@@ -196,7 +189,7 @@ export function ClinicalReportViewer({ report, onExportPDF, onExportFHIR }: Clin
       <div className="flex items-center justify-between px-5 py-2.5 border-t border-border text-xs text-muted-foreground font-mono">
         <span>{report.report_id}</span>
         <span>{report.word_count} words</span>
-        <span>{new Date(report.generated_at).toLocaleString()}</span>
+        <span>{formatGeneratedAt(report.generated_at)}</span>
       </div>
     </div>
   );

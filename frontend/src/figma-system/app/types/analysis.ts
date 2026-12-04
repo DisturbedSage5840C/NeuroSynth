@@ -7,7 +7,9 @@ export type AnalysisResult = {
   individual_model_probs: Record<string, number>;
   top_risk_factors: string[];
   shap_values: { feature: string; value: number }[];
-  trajectory: number[];
+  trajectory?: number[];
+  trajectory_48mo?: { values?: number[] };
+  counterfactuals?: unknown;
   confidence_bands: { lower: number[]; upper: number[] };
   causal_graph: {
     edges?: Array<{ from: string; to: string; strength: number }>;

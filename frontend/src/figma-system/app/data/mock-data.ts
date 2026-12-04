@@ -105,14 +105,31 @@ export const patients: Patient[] = [
   { id: 'P-008', name: 'Gupta, Priya', age: 49, sex: 'F', mrn: 'SYN-50921', diagnosis: 'Myasthenia Gravis', deteriorationProb: 0.11, riskLevel: 'low', lastUpdated: '2 hr ago', admissionDate: '2026-03-28', ward: 'Neuro 3B', attendingPhysician: 'Dr. Singh' },
 ];
 
+/** Seeded PRNG (mulberry32) so demo data is reproducible across renders and reloads. */
+function createSeededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const FORECAST_SEED = 20260401;
+const BIOMARKER_SEED = 20260402;
+const HISTORY_SEED = 20260403;
+
 export function generateForecastData(): ForecastPoint[] {
   const data: ForecastPoint[] = [];
+  const random = createSeededRandom(FORECAST_SEED);
   const now = new Date();
   for (let i = -72; i <= 48; i += 4) {
     const t = new Date(now.getTime() + i * 3600000);
     const timeStr = `${String(t.getMonth() + 1).padStart(2,'0')}/${String(t.getDate()).padStart(2,'0')} ${t.getHours().toString().padStart(2, '0')}:${t.getMinutes().toString().padStart(2, '0')}`;
     const base = 0.3 + 0.4 * Math.sin((i + 72) / 30) + (i > 0 ? 0.15 : 0);
-    const noise = (Math.random() - 0.5) * 0.08;
+    const noise = (random() - 0.5) * 0.08;
     const predicted = Math.max(0, Math.min(1, base + noise));
     const spread = i > 0 ? 0.08 + (i / 48) * 0.12 : 0.05;
     data.push({
@@ -120,7 +137,7 @@ export function generateForecastData(): ForecastPoint[] {
       predicted: parseFloat(predicted.toFixed(3)),
       upper: parseFloat(Math.min(1, predicted + spread).toFixed(3)),
       lower: parseFloat(Math.max(0, predicted - spread).toFixed(3)),
-      actual: i <= 0 ? parseFloat((predicted + (Math.random() - 0.5) * 0.06).toFixed(3)) : undefined,
+      actual: i <= 0 ? parseFloat((predicted + (random() - 0.5) * 0.06).toFixed(3)) : undefined,
     });
   }
   return data;
@@ -128,15 +145,16 @@ export function generateForecastData(): ForecastPoint[] {
 
 export function generateBiomarkerData(): BiomarkerReading[] {
   const data: BiomarkerReading[] = [];
+  const random = createSeededRandom(BIOMARKER_SEED);
   for (let i = 0; i < 60; i++) {
     data.push({
       time: `${i}s`,
-      heartRate: 72 + Math.sin(i / 5) * 8 + (Math.random() - 0.5) * 4,
-      spo2: 96 + Math.sin(i / 8) * 2 + (Math.random() - 0.5) * 1,
-      systolicBP: 128 + Math.sin(i / 6) * 10 + (Math.random() - 0.5) * 5,
-      diastolicBP: 78 + Math.sin(i / 7) * 6 + (Math.random() - 0.5) * 3,
-      temperature: 37.1 + Math.sin(i / 10) * 0.3 + (Math.random() - 0.5) * 0.1,
-      respiratoryRate: 16 + Math.sin(i / 4) * 3 + (Math.random() - 0.5) * 2,
+      heartRate: 72 + Math.sin(i / 5) * 8 + (random() - 0.5) * 4,
+      spo2: 96 + Math.sin(i / 8) * 2 + (random() - 0.5) * 1,
+      systolicBP: 128 + Math.sin(i / 6) * 10 + (random() - 0.5) * 5,
+      diastolicBP: 78 + Math.sin(i / 7) * 6 + (random() - 0.5) * 3,
+      temperature: 37.1 + Math.sin(i / 10) * 0.3 + (random() - 0.5) * 0.1,
+      respiratoryRate: 16 + Math.sin(i / 4) * 3 + (random() - 0.5) * 2,
     });
   }
   return data;
@@ -277,9 +295,11 @@ export const forecastData: ForecastPoint[] = [
   { time: 'Mar', predicted: 0.86, upper: 0.97, lower: 0.75 },
 ];
 
+const historyRandom = createSeededRandom(HISTORY_SEED);
+
 export const biomarkerHistory: BiomarkerReading[] = Array.from({ length: 30 }, (_, i) => ({
   time: new Date(Date.now() - (30 - i) * 2000).toLocaleTimeString(),
-  heartRate: 72 + Math.sin(i * 0.4) * 8 + Math.random() * 3,
+  heartRate: 72 + Math.sin(i * 0.4) * 8 + historyRandom() * 3,
   spo2: 97.5 - Math.abs(Math.sin(i * 0.3)) * 1.5,
   systolicBP: 128 + Math.sin(i * 0.2) * 6,
   diastolicBP: 82 + Math.sin(i * 0.15) * 4,

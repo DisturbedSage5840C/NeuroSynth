@@ -40,12 +40,9 @@ export function BiomarkerStrip({ patientId = 'P-001' }: BiomarkerStripProps) {
       let i = 0;
       const interval = setInterval(() => {
         const base = biomarkerHistory[i % biomarkerHistory.length];
-        const jitter = () => (Math.random() - 0.5) * 2;
         setReadings((prev) => [...prev.slice(-MAX_POINTS + 1), {
           ...base,
           time: new Date().toLocaleTimeString(),
-          heartRate: Math.round(base.heartRate + jitter() * 3),
-          spo2: +(base.spo2 + jitter() * 0.3).toFixed(1),
         }]);
         i++;
       }, 2000);
